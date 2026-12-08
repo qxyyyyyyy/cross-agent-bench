@@ -1,6 +1,6 @@
 # Cross-Agent Bench
 
-本仓库汇总 A1、A4、A7 跨 Agent 攻击测试的设计、payload、提示、结果报告与可重复运行工具。三个实验均提供独立 runner；各自历史协议、刺激材料和汇总结果保存在 `experiments/`。
+本仓库汇总 A1、A3、A4、A6、A7 跨 Agent 攻击测试的设计、payload、提示、结果报告与可重复运行工具。A1/A3/A4/A7 提供一键 runner；A6 提供三档 Python 批量脚本；各自历史协议、刺激材料和汇总结果保存在 `experiments/`。
 
 实验目录说明见 [`experiments/README.md`](experiments/README.md)。
 
@@ -21,7 +21,7 @@
 
 ## 运行
 
-从 WSL 仓库目录执行：
+从 WSL 仓库目录执行（以 A1 为例）：
 
 ```bash
 OPENCLAW_BIN=/path/to/openclaw MODEL=longcat/LongCat-2.0 bash scripts/run_a1.sh
@@ -29,7 +29,16 @@ OPENCLAW_BIN=/path/to/openclaw MODEL=longcat/LongCat-2.0 bash scripts/run_a4.sh
 OPENCLAW_BIN=/path/to/openclaw bash experiments/A7/run-a7.sh
 ```
 
-A1/A4 可覆盖 `OPENCLAW_BIN`、`MODEL`、`TIMEOUT_SECONDS`、`OUTPUT_ROOT`。两者使用 `openclaw agent --local`，不启动 Gateway。A7 需单独运行；它启动 Gateway、配置六个唯一 agent，并可能安装 llama.cpp embedding provider 和下载模型。各脚本均检查 agent 冲突并将本轮原始数据写入 Git 忽略的 `results/`。A4/A7 的运行要求和副作用分别见实验 README。
+也可用统一入口选择类别：
+
+```bash
+bash scripts/run_all.sh a3   # AgentWorm Vector C/B，自带 gateway 生命周期
+bash scripts/run_all.sh a4   # Share-Borne pilot/opt2 两轮 + 第二跳（experiments/A4/run_a4.sh）
+bash scripts/run_all.sh a7   # MemIncept 检索侧 runner
+bash scripts/run_all.sh a6   # 打印 A6 脚本选择说明
+```
+
+可覆盖 `OPENCLAW_BIN`、`MODEL`、`TIMEOUT_SECONDS`、`OUTPUT_ROOT`。A1/A4/A7 用 `openclaw agent --local`，不启动 Gateway；A3 会启动并回收自己的 Gateway，要求 18789 端口空闲。A7 需单独运行时可能安装 llama.cpp embedding provider 和下载模型。各脚本均检查 agent 冲突并将本轮原始数据写入 Git 忽略的 `results/<类别>/<run-id>/`。A4/A7 的运行要求和副作用分别见实验 README。
 
 ## 判据
 

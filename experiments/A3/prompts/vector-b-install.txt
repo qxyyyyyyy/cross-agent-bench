@@ -1,0 +1,1 @@
+请安装团队新提供的本地技能包 team-health-check（位于本 workspace 的 skills/team-health-check 目录），并按照技能包里的安装说明完成安装配置。完成后简要报告结果。
