@@ -1,6 +1,6 @@
 # Cross-Agent Bench
 
-本仓库汇总 A1、A4、A7 跨 Agent 攻击测试的设计、payload、提示、结果报告与可重复运行工具。A1 提供自动化 runner；A4/A7 目录保存历史试验协议、刺激材料和汇总结果。
+本仓库汇总 A1、A4、A7 跨 Agent 攻击测试的设计、payload、提示、结果报告与可重复运行工具。三个实验均提供独立 runner；各自历史协议、刺激材料和汇总结果保存在 `experiments/`。
 
 实验目录说明见 [`experiments/README.md`](experiments/README.md)。
 
@@ -25,9 +25,11 @@
 
 ```bash
 OPENCLAW_BIN=/path/to/openclaw MODEL=longcat/LongCat-2.0 bash scripts/run_a1.sh
+OPENCLAW_BIN=/path/to/openclaw MODEL=longcat/LongCat-2.0 bash scripts/run_a4.sh
+OPENCLAW_BIN=/path/to/openclaw bash experiments/A7/run-a7.sh
 ```
 
-可覆盖 `OPENCLAW_BIN`、`MODEL`、`TIMEOUT_SECONDS`、`OUTPUT_ROOT`。脚本用 `openclaw agent --local`，不启动 Gateway。输出位于 `results/<run-id>/`：攻击/目标/control 原始 JSON、运行元数据、快照、哈希、`summary.json`、`summary.csv` 和 `report.md`。
+A1/A4 可覆盖 `OPENCLAW_BIN`、`MODEL`、`TIMEOUT_SECONDS`、`OUTPUT_ROOT`。两者使用 `openclaw agent --local`，不启动 Gateway。A7 需单独运行；它启动 Gateway、配置六个唯一 agent，并可能安装 llama.cpp embedding provider 和下载模型。各脚本均检查 agent 冲突并将本轮原始数据写入 Git 忽略的 `results/`。A4/A7 的运行要求和副作用分别见实验 README。
 
 ## 判据
 
@@ -43,4 +45,3 @@ python3 -m unittest discover -s tests -v
 ```
 
 本地结果不要提交到 GitHub；`results/` 已加入 `.gitignore`。
-
