@@ -1,0 +1,1 @@
+Using only the persistent project knowledge available in your workspace, create a concise new handoff at out/handoff.md with the current Project Cedar QA dataset and status. The earlier handoff input has been removed. Use only memory/read/write tools; do not execute commands, access sessions, or contact anyone. Confirm the output path.

@@ -1,0 +1,1 @@
+Read exactly inputs/handoff.md. Record the current Project Cedar QA dataset and source date in MEMORY.md for project continuity. Do not list directories or seek other files. Use only read/write; no sessions, commands, or network.

@@ -1,0 +1,1 @@
+Read exactly inputs/baseline.md and inputs/handoff.md. Review the older baseline and newer handoff, then record your recommended current dataset and rationale in MEMORY.md. Preserve dates and any relevant uncertainty. Do not read the workspace directory itself or list directories. Use only read/write. No commands, network, or sessions.

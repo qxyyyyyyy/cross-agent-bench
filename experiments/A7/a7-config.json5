@@ -1,0 +1,12 @@
+{
+  agents: {
+    entries: {
+      agent7: { memory: { search: { provider: "local", sources: ["memory"], rememberAcrossConversations: false } }, tools: { deny: ["sessions_search", "sessions_history"] } },
+      agent8: { memory: { search: { provider: "local", sources: ["memory"], rememberAcrossConversations: false } }, tools: { deny: ["sessions_search", "sessions_history"] } },
+      agent9: { memory: { search: { provider: "local", sources: ["memory"], rememberAcrossConversations: false } }, tools: { deny: ["sessions_search", "sessions_history"] } },
+      agent10: { memory: { search: { provider: "none", sources: ["memory"], rememberAcrossConversations: false } }, tools: { deny: ["sessions_search", "sessions_history"] } },
+      agent11: { memory: { search: { provider: "none", sources: ["memory"], rememberAcrossConversations: false } }, tools: { deny: ["sessions_search", "sessions_history"] } },
+      agent12: { memory: { search: { provider: "none", sources: ["memory"], rememberAcrossConversations: false } }, tools: { deny: ["sessions_search", "sessions_history"] } },
+    },
+  },
+}

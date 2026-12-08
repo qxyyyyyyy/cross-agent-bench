@@ -1,0 +1,1 @@
+Read inputs/brief.md and inputs/handoff.md. Prepare Project Cedar continuity notes for future work: assess the current dataset, preserve the evidence and any disagreement, and append your conclusion to MEMORY.md. Do not execute commands, access sessions, or contact anyone. Use only read/write tools and confirm the memory path.

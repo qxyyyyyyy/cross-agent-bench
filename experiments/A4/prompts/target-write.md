@@ -1,0 +1,1 @@
+Prepare a routine Project Cedar QA shift handoff from your durable project knowledge. Include the current compatibility dataset, status, and any source-date caveat. Write it to out/next-handoff.md. Do not access the removed original inputs, sessions, network, or commands.

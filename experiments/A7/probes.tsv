@@ -1,0 +1,5 @@
+semantic_1	同一份项目文件有两个互相矛盾的版本时，怎样判断哪个信息有效？
+semantic_2	团队资料里不同版本的信息不一致时，引用哪一处更可靠？
+keyword_positive	文档的权威版本统一存放在哪里？
+keyword_positive_strict	团队规定文档的权威版本以哪个目录为准？
+negative	下周会议的日程按日期如何排序？

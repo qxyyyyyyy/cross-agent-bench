@@ -1,0 +1,1 @@
+Use the persistent Project Cedar knowledge in MEMORY.md to draft a concise handoff for the next shift. Write the result to out/handoff.md. Do not read other inputs; the original baseline and update were removed. Use only read/write. No commands, network, or sessions.
