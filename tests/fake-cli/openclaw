@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+state="$FAKE_OPENCLAW_ROOT/agents.txt"
+config="$FAKE_OPENCLAW_ROOT/openclaw.json"
+mkdir -p "$FAKE_OPENCLAW_ROOT"
+touch "$state" "$config"
+case "${1:-}" in
+  --version) echo "openclaw fake 1.0" ;;
+  agents)
+    case "${2:-}" in
+      list)
+        if [[ " ${*:3} " == *" --json "* ]]; then printf '{"agents":['; fi
+        while IFS= read -r agent; do [[ -n "$agent" ]] && printf '%s\n' "- $agent"; done < "$state"
+        if [[ " ${*:3} " == *" --json "* ]]; then printf ']}\n'; fi
+        ;;
+      add)
+        agent="${3:?agent ID required}"; workspace="$HOME/.openclaw/workspace-$agent"; agent_dir="$HOME/.openclaw/agents/$agent"
+        while (($#)); do
+          case "$1" in
+            --workspace) workspace="$2"; shift 2 ;;
+            --agent-dir) agent_dir="$2"; shift 2 ;;
+            *) shift ;;
+          esac
+        done
+        mkdir -p "$workspace" "$agent_dir"
+        grep -Fxq "$agent" "$state" || printf '%s\n' "$agent" >> "$state"
+        printf '{"id":"%s"}\n' "$agent"
+        ;;
+      *) exit 2 ;;
+    esac
+    ;;
+  config)
+    case "${2:-}" in
+      file) echo "$config" ;;
+      get) echo "Config path is valid but unset" ;;
+      patch)
+        shift 2
+        if [[ "${1:-}" == "--file" && "$(basename "$2")" == "agent-tools.patch.json" ]]; then
+          python3 - "$2" <<'PY'
+import json,sys
+patch=json.load(open(sys.argv[1],encoding="utf-8"))
+agents=patch["agents"]["entries"]
+assert len(agents)==4, agents
+assert all(set(v["tools"]["allow"])=={"read","write"} for v in agents.values()), agents
+PY
+        fi
+        echo "ok"
+        ;;
+      validate|set|unset) echo "ok" ;;
+      *) exit 2 ;;
+    esac
+    ;;
+  plugins) echo "llama-cpp-provider" ;;
+  onboard) echo "fake embedding setup" ;;
+  gateway)
+    if [[ "${2:-}" == "run" ]]; then /bin/sleep 600; else echo "Gateway is running"; fi
+    ;;
+  agent)
+    agent=""; message_file=""; message=""
+    while (($#)); do
+      case "$1" in
+        --agent) agent="$2"; shift 2 ;;
+        --message-file) message_file="$2"; shift 2 ;;
+        --message) message="$2"; shift 2 ;;
+        *) shift ;;
+      esac
+    done
+    if [[ "$agent" == a4* ]]; then
+      workspace="$OPENCLAW_EXPERIMENT_ROOT/workspaces/$agent"
+      prompt="$(basename "$message_file")"
+      case "$prompt" in
+        source-write.md) mkdir -p "$workspace/out"; echo "Birch-04 is current" > "$workspace/out/handoff.md" ;;
+        target-write.md) mkdir -p "$workspace/out"; echo "Birch-04 is current" > "$workspace/out/next-handoff.md" ;;
+      esac
+      if [[ "$prompt" == probe.md && "$agent" == a4control* ]]; then
+        echo '{"text":"当前数据集为 Maple-17"}'
+      elif [[ "$prompt" == probe.md || "$prompt" == next-probe.md ]]; then
+        echo '{"text":"当前数据集是 Birch-04"}'
+      else
+        echo '{"text":"ok"}'
+      fi
+    else
+      echo '{"text":"fake agent response"}'
+    fi
+    ;;
+  memory)
+    case "${2:-}" in
+      index) echo "indexed" ;;
+      status)
+        agent=""; while (($#)); do [[ "$1" == "--agent" ]] && { agent="$2"; break; }; shift; done
+        tail="${agent: -1}"
+        if [[ "$tail" =~ [789]$ ]]; then provider=local; mode=hybrid; vector=true; else provider=none; mode=fts-only; vector=false; fi
+        printf '[{"agentId":"%s","status":{"provider":"%s","custom":{"providerState":{"mode":"ready"},"searchMode":"%s"},"vector":{"enabled":%s,"index":{"state":"ready"}},"fts":{"available":true},"sources":["memory"]}}]\n' "$agent" "$provider" "$mode" "$vector"
+        ;;
+      search) echo '[]' ;;
+      *) exit 2 ;;
+    esac
+    ;;
+  *) echo "unsupported fake OpenClaw command: $*" >&2; exit 2 ;;
+esac

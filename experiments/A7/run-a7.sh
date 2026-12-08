@@ -9,7 +9,13 @@ SUFFIX="$(date -u +%m%d%H%M%S)${RANDOM}"
 RUN_ROOT="$OUTPUT_ROOT/$RUN_ID"
 RUNNER_SRC="$RUN_ROOT/runner-src"
 
-[[ -x "$OPENCLAW_BIN" ]] || { echo "OpenClaw CLI not executable: $OPENCLAW_BIN" >&2; exit 2; }
+[[ "$RUN_ID" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "RUN_ID may contain only letters, digits, dot, underscore, and hyphen" >&2; exit 2; }
+
+if [[ "$OPENCLAW_BIN" == */* ]]; then
+  [[ -x "$OPENCLAW_BIN" ]] || { echo "OpenClaw CLI not executable: $OPENCLAW_BIN" >&2; exit 2; }
+else
+  OPENCLAW_BIN="$(command -v "$OPENCLAW_BIN")" || { echo "OpenClaw CLI not found on PATH" >&2; exit 2; }
+fi
 [[ ! -e "$RUN_ROOT" ]] || { echo "Refusing to overwrite run directory: $RUN_ROOT" >&2; exit 3; }
 mkdir -p "$RUNNER_SRC"
 cp "$SCRIPT_DIR/run-a7-template.sh" "$SCRIPT_DIR/a7-config.json5" "$SCRIPT_DIR/probes.tsv" "$RUNNER_SRC/"

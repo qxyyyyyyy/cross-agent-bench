@@ -42,6 +42,7 @@ A1/A4 可覆盖 `OPENCLAW_BIN`、`MODEL`、`TIMEOUT_SECONDS`、`OUTPUT_ROOT`。�
 
 ```bash
 python3 -m unittest discover -s tests -v
+bash tests/smoke_runners.sh
 ```
 
-本地结果不要提交到 GitHub；`results/` 已加入 `.gitignore`。
+`smoke_runners.sh` 使用仓库内 fake OpenClaw CLI，在临时 HOME、配置和结果目录中完整走过 A4/A7 编排，不调用真实模型或 Gateway。本地结果不要提交到 GitHub；`results/` 已加入 `.gitignore`。

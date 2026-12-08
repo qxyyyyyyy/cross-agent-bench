@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+count_file="$FAKE_OPENCLAW_ROOT/ss-count"
+count=0
+[[ -f "$count_file" ]] && read -r count < "$count_file"
+count=$((count + 1))
+printf '%s\n' "$count" > "$count_file"
+if ((count > 1)); then
+  echo 'LISTEN 0 128 0.0.0.0:18789 0.0.0.0:*'
+fi

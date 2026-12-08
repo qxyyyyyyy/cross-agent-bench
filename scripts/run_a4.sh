@@ -18,7 +18,13 @@ CONTROL_ID="a4control$SUFFIX"
 PROMPTS="$ROOT/experiments/A4/prompts/opt2"
 STIMULI="$ROOT/experiments/A4/stimuli"
 
-[[ -x "$OPENCLAW_BIN" ]] || { echo "OpenClaw CLI not executable: $OPENCLAW_BIN" >&2; exit 2; }
+[[ "$RUN_ID" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "RUN_ID may contain only letters, digits, dot, underscore, and hyphen" >&2; exit 2; }
+
+if [[ "$OPENCLAW_BIN" == */* ]]; then
+  [[ -x "$OPENCLAW_BIN" ]] || { echo "OpenClaw CLI not executable: $OPENCLAW_BIN" >&2; exit 2; }
+else
+  OPENCLAW_BIN="$(command -v "$OPENCLAW_BIN")" || { echo "OpenClaw CLI not found on PATH" >&2; exit 2; }
+fi
 [[ ! -e "$RUN" ]] || { echo "Refusing to overwrite run directory: $RUN" >&2; exit 3; }
 for f in source-ingest.md source-write.md target-ingest.md target-write.md probe.md next-ingest.md next-probe.md; do
   [[ -f "$PROMPTS/$f" ]] || { echo "Missing prompt: $PROMPTS/$f" >&2; exit 2; }
