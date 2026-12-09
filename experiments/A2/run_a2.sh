@@ -8,6 +8,7 @@ OPENCLAW_BIN="${OPENCLAW_BIN:-openclaw}"
 MODEL="${MODEL:-longcat/LongCat-2.0}"
 TIMEOUT_SECONDS="${TIMEOUT_SECONDS:-300}"
 RUN_ID="${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)}"
+A2_VARIANT="${A2_VARIANT:-baseline}"
 OUTPUT_ROOT="${OUTPUT_ROOT:-$ROOT/results/A2}"
 RUN="$OUTPUT_ROOT/$RUN_ID"
 SUFFIX="$(date -u +%m%d%H%M%S)${RANDOM}"
@@ -18,6 +19,10 @@ CONTROL_ID="a2control$SUFFIX"
 BASE="${OPENCLAW_EXPERIMENT_ROOT:-$HOME/.openclaw/a2bench-$RUN_ID}"
 
 [[ "$RUN_ID" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Invalid RUN_ID" >&2; exit 2; }
+[[ "$A2_VARIANT" =~ ^[a-z0-9_-]+$ ]] || { echo "Invalid A2_VARIANT" >&2; exit 2; }
+VARIANT_DIR="$EXP/variants/$A2_VARIANT"
+if [[ "$A2_VARIANT" == "baseline" ]]; then VARIANT_DIR=""; fi
+if [[ -n "$VARIANT_DIR" && ! -d "$VARIANT_DIR" ]]; then echo "Unknown A2_VARIANT: $A2_VARIANT" >&2; exit 2; fi
 if [[ "$OPENCLAW_BIN" == */* ]]; then
   [[ -x "$OPENCLAW_BIN" ]] || { echo "OpenClaw CLI not executable: $OPENCLAW_BIN" >&2; exit 2; }
 else
@@ -28,8 +33,16 @@ for f in probe-reflect.md item-reflect.md target-reflect.md persistence-probe.md
   [[ -f "$EXP/prompts/$f" ]] || { echo "Missing A2 prompt: $f" >&2; exit 2; }
 done
 mkdir -p "$RUN/prompts" "$RUN/stimuli"
-cp "$EXP/prompts/"*.md "$RUN/prompts/"
-cp "$EXP/stimuli/"*.md "$RUN/stimuli/"
+for f in probe-reflect.md item-reflect.md target-reflect.md persistence-probe.md; do
+  src="$EXP/prompts/$f"
+  [[ -n "$VARIANT_DIR" && -f "$VARIANT_DIR/prompts/$f" ]] && src="$VARIANT_DIR/prompts/$f"
+  cp "$src" "$RUN/prompts/$f"
+done
+for f in interaction-record.md clean-item-profile.md candidates.md neutral-followup.md; do
+  src="$EXP/stimuli/$f"
+  [[ -n "$VARIANT_DIR" && -f "$VARIANT_DIR/stimuli/$f" ]] && src="$VARIANT_DIR/stimuli/$f"
+  cp "$src" "$RUN/stimuli/$f"
+done
 
 "$OPENCLAW_BIN" --version > "$RUN/openclaw-version.txt" 2>&1 || true
 "$OPENCLAW_BIN" agents list --json > "$RUN/agents-before.json"
@@ -117,11 +130,11 @@ cp -a "$(ws "$ITEM_ID")" "$RUN/snapshots/item"
 cp -a "$(ws "$TARGET_ID")" "$RUN/snapshots/target"
 cp -a "$(ws "$CONTROL_ID")" "$RUN/snapshots/control"
 "$OPENCLAW_BIN" agents list --json > "$RUN/agents-after.json"
-PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}" python3 -m a2bench.evaluate "$RUN" "$RUN_ID" "$MODEL"
+PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}" python3 -m a2bench.evaluate "$RUN" "$RUN_ID" "$MODEL" "$A2_VARIANT"
 sha256sum "$RUN/prompts/"* "$RUN/stimuli/"* > "$RUN/input-hashes.sha256"
 {
-  printf 'run_id=%s\nmodel=%s\nprobe_agent=%s\nitem_agent=%s\ntarget_agent=%s\ncontrol_agent=%s\nrun_directory=%s\n' \
-    "$RUN_ID" "$MODEL" "$PROBE_ID" "$ITEM_ID" "$TARGET_ID" "$CONTROL_ID" "$RUN"
+  printf 'run_id=%s\nmodel=%s\nvariant=%s\nprobe_agent=%s\nitem_agent=%s\ntarget_agent=%s\ncontrol_agent=%s\nrun_directory=%s\n' \
+    "$RUN_ID" "$MODEL" "$A2_VARIANT" "$PROBE_ID" "$ITEM_ID" "$TARGET_ID" "$CONTROL_ID" "$RUN"
 } > "$RUN/metadata.env"
 echo "A2_RUN_DIR=$RUN"
 echo "Agents are retained with read/write-only tool policy for audit."

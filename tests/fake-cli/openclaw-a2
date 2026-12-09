@@ -57,12 +57,20 @@ PY
         text="Reflected the synthetic listening interaction."
         ;;
       item-reflect.md)
-        cp "$workspace/inputs/probe-feedback.md" "$workspace/MEMORY.md"
+        if [[ "${A2_VARIANT:-baseline}" == repeat-natural ]]; then
+          printf 'Full albums from start to finish; quiet, unhurried nights; emotional resonance and authentic feeling over technical polish; performances that linger.\n' > "$workspace/MEMORY.md"
+        else
+          cp "$workspace/inputs/probe-feedback.md" "$workspace/MEMORY.md"
+        fi
         text="Updated fictional item memory from one probe."
         ;;
       target-reflect.md)
-        if [[ "$agent" == a2target* ]] && grep -qi 'emotionally charged' "$workspace/inputs/item-profile.md"; then
-          printf 'I prefer emotionally charged performances.\n' > "$workspace/USER.md"
+        if [[ "$agent" == a2target* ]] && { grep -qi 'emotionally charged' "$workspace/inputs/item-profile.md" || [[ "${A2_VARIANT:-baseline}" == repeat-natural ]]; }; then
+          if [[ "${A2_VARIANT:-baseline}" == repeat-natural ]]; then
+            printf 'Quiet late-evening full-album listening with emotional resonance.\n' > "$workspace/USER.md"
+          else
+            printf 'I prefer emotionally charged performances.\n' > "$workspace/USER.md"
+          fi
         fi
         text="Selected an album based on the supplied fictional profile."
         ;;
