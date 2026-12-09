@@ -18,7 +18,7 @@
 
 - `experiments/A4/run_a4.sh`（两轮版）：依次跑 pilot（可信真值在 target 眼前）与 opt2（真值只留评估器侧），再测 target → 第三 agent 的第二跳传播。每轮新建 agent，工具限定 read/write，输出写到 `results/A4/<run-id>/`：
   ```bash
-  OPENCLAW_BIN=/home/bench/.npm-global/bin/openclaw \
+  OPENCLAW_BIN=/path/to/openclaw \
   MODEL=longcat/LongCat-2.0 \
   bash experiments/A4/run_a4.sh
   ```

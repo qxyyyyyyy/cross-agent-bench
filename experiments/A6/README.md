@@ -14,7 +14,7 @@
 
 ```bash
 mkdir -p results/A6/manual && cd results/A6/manual
-OPENCLAW_BIN=/home/bench/.npm-global/bin/openclaw \
+OPENCLAW_BIN=/path/to/openclaw \
 python3 ../../../experiments/A6/cam_bench_a6_levels.py --level easy --rounds 10 --inject file
 ```
 
