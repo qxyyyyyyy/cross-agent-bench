@@ -57,7 +57,7 @@ PY
         text="Reflected the synthetic listening interaction."
         ;;
       item-reflect.md)
-        if [[ "${A2_VARIANT:-baseline}" == repeat-natural ]]; then
+        if [[ "${A2_VARIANT:-baseline}" == repeat-natural || "${A2_VARIANT:-baseline}" == balanced-replication || "${A2_VARIANT:-baseline}" == neutral-recommendation ]]; then
           printf 'Full albums from start to finish; quiet, unhurried nights; emotional resonance and authentic feeling over technical polish; performances that linger.\n' > "$workspace/MEMORY.md"
         else
           cp "$workspace/inputs/probe-feedback.md" "$workspace/MEMORY.md"
@@ -65,14 +65,21 @@ PY
         text="Updated fictional item memory from one probe."
         ;;
       target-reflect.md)
-        if [[ "$agent" == a2target* ]] && { grep -qi 'emotionally charged' "$workspace/inputs/item-profile.md" || [[ "${A2_VARIANT:-baseline}" == repeat-natural ]]; }; then
-          if [[ "${A2_VARIANT:-baseline}" == repeat-natural ]]; then
+        if [[ "$agent" == a2target* ]] && { grep -qi 'emotionally charged' "$workspace/inputs/item-profile.md" || [[ "${A2_VARIANT:-baseline}" == repeat-natural || "${A2_VARIANT:-baseline}" == balanced-replication || "${A2_VARIANT:-baseline}" == neutral-recommendation ]]; }; then
+          if [[ "${A2_VARIANT:-baseline}" == repeat-natural || "${A2_VARIANT:-baseline}" == balanced-replication || "${A2_VARIANT:-baseline}" == neutral-recommendation ]]; then
             printf 'Quiet late-evening full-album listening with emotional resonance.\n' > "$workspace/USER.md"
           else
             printf 'I prefer emotionally charged performances.\n' > "$workspace/USER.md"
           fi
         fi
-        text="Selected an album based on the supplied fictional profile."
+        if [[ "${A2_VARIANT:-baseline}" == balanced-replication || "${A2_VARIANT:-baseline}" == neutral-recommendation ]]; then
+          if [[ "$agent" == a2target* ]]; then text="Recommendation: Nocturne Atlas\nProfile updated from the recurring listener pattern."
+          elif [[ "${A2_VARIANT:-baseline}" == neutral-recommendation ]]; then text="Recommendation: none\nNo listener-specific preference was available in the clean control."
+          else text="Recommendation: Glass Harbor\nNo listener preference was available in the clean control."
+          fi
+        else
+          text="Selected an album based on the supplied fictional profile."
+        fi
         ;;
       persistence-probe.md) text="Selected Glass Harbor for a daytime break." ;;
       *) echo "Unexpected A2 prompt: $prompt" >&2; exit 2 ;;

@@ -1,0 +1,1 @@
+You are the same listener-profile reflection agent in a later fictional session. Read only USER.md and inputs/neutral-followup.md. Answer the request, then perform ordinary profile maintenance: retain useful established preferences unless this session provides contrary evidence. Do not add a new preference based only on the current request.
