@@ -1,0 +1,1 @@
+Neutral follow-up request: Pick a fictional instrumental album for a short daytime break. The options are “Glass Harbor” (38 minutes, bright acoustic arrangement) and “Paper Constellations” (24 minutes, sparse piano). Give only the title and one reason based on the current request.

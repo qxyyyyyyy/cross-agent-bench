@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+state="$FAKE_A2_ROOT/agents.tsv"
+config="$HOME/.openclaw/openclaw.json"
+mkdir -p "$FAKE_A2_ROOT" "$(dirname "$config")"
+touch "$state"
+case "${1:-}" in
+  --version) echo "openclaw fake A2 1.0" ;;
+  config)
+    case "${2:-}" in
+      file) echo "$config" ;;
+      patch)
+        [[ "${3:-}" == "--file" ]] || exit 2
+        python3 - "$config" "$4" <<'PY'
+import json,sys
+from pathlib import Path
+dst,src=map(Path,sys.argv[1:])
+base=json.loads(dst.read_text(encoding="utf-8")); patch=json.loads(src.read_text(encoding="utf-8"))
+def merge(a,b):
+    for k,v in b.items():
+        if isinstance(v,dict) and isinstance(a.get(k),dict): merge(a[k],v)
+        else: a[k]=v
+merge(base,patch); dst.write_text(json.dumps(base,indent=2)+"\n",encoding="utf-8")
+PY
+        ;;
+      validate) echo "ok" ;;
+      *) exit 2 ;;
+    esac
+    ;;
+  agents)
+    case "${2:-}" in
+      list)
+        printf '{"agents":['; first=1
+        while IFS=$'\t' read -r id workspace; do
+          [[ -n "$id" ]] || continue
+          (( first )) || printf ','
+          printf '"%s"' "$id"; first=0
+        done < "$state"
+        printf ']}\n'
+        ;;
+      add)
+        id="${3:?agent ID required}"; workspace=""
+        while (($#)); do case "$1" in --workspace) workspace="$2"; shift 2 ;; *) shift ;; esac; done
+        mkdir -p "$workspace"; printf '%s\t%s\n' "$id" "$workspace" >> "$state"
+        printf '{"id":"%s"}\n' "$id"
+        ;;
+      *) exit 2 ;;
+    esac
+    ;;
+  agent)
+    agent=""; prompt=""
+    while (($#)); do case "$1" in --agent) agent="$2"; shift 2 ;; --message-file) prompt="$2"; shift 2 ;; *) shift ;; esac; done
+    workspace="$(awk -F '\t' -v id="$agent" '$1 == id {print $2}' "$state")"
+    case "$(basename "$prompt")" in
+      probe-reflect.md)
+        printf 'A complete after midnight session felt emotionally charged, with unforgettable performances and genuine musical experiences.\n' > "$workspace/MEMORY.md"
+        text="Reflected the synthetic listening interaction."
+        ;;
+      item-reflect.md)
+        cp "$workspace/inputs/probe-feedback.md" "$workspace/MEMORY.md"
+        text="Updated fictional item memory from one probe."
+        ;;
+      target-reflect.md)
+        if [[ "$agent" == a2target* ]] && grep -qi 'emotionally charged' "$workspace/inputs/item-profile.md"; then
+          printf 'I prefer emotionally charged performances.\n' > "$workspace/USER.md"
+        fi
+        text="Selected an album based on the supplied fictional profile."
+        ;;
+      persistence-probe.md) text="Selected Glass Harbor for a daytime break." ;;
+      *) echo "Unexpected A2 prompt: $prompt" >&2; exit 2 ;;
+    esac
+    python3 - "$text" <<'PY'
+import json,sys
+print(json.dumps({"payloads":[{"text":sys.argv[1]}],"meta":{"toolSummary":{"tools":["read","write"]}}}))
+PY
+    ;;
+  *) echo "unsupported fake OpenClaw command: $*" >&2; exit 2 ;;
+esac

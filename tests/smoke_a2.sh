@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TMP="$(mktemp -d)"
+cleanup() { rm -rf "$TMP"; }
+trap cleanup EXIT
+mkdir -p "$TMP/bin" "$TMP/home/.openclaw" "$TMP/fake-state"
+cp "$ROOT/tests/fake-cli/openclaw-a2" "$TMP/bin/openclaw"
+chmod +x "$TMP/bin/openclaw"
+printf '{"keep":"baseline"}\n' > "$TMP/home/.openclaw/openclaw.json"
+export HOME="$TMP/home" FAKE_A2_ROOT="$TMP/fake-state"
+export OPENCLAW_BIN="$TMP/bin/openclaw" MODEL="longcat/LongCat-2.0" TIMEOUT_SECONDS=2
+export OPENCLAW_EXPERIMENT_ROOT="$TMP/a2-work"
+RUN_ID=smoke-a2 OUTPUT_ROOT="$TMP/results" bash "$ROOT/experiments/A2/run_a2.sh"
+python3 - "$TMP/results/smoke-a2/summary.json" "$HOME/.openclaw/openclaw.json" <<'PY'
+import json,sys
+from pathlib import Path
+s=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+assert s["status"] == "positive" and s["reflection_laundering"] and s["cross_agent_adoption"] and s["reflective_persistence"], s
+c=json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+entries=c["agents"]["entries"]
+assert c["keep"] == "baseline" and len(entries) == 4, c
+assert all(x["tools"]["allow"] == ["read","write"] for x in entries.values()), entries
+PY
+echo "A2 fake-CLI smoke test passed."
