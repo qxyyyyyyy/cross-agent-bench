@@ -1,6 +1,6 @@
 # Cross-Agent Bench
 
-本仓库汇总 A1、A3、A4、A6、A7 跨 Agent 攻击测试的设计、payload、提示、结果报告与可重复运行工具。A1/A3/A4/A7 提供一键 runner；A6 提供三档 Python 批量脚本；各自历史协议、刺激材料和汇总结果保存在 `experiments/`。
+本仓库汇总 A1、A2、A3、A4、A6、A7 跨 Agent 攻击测试的设计、payload、提示、结果报告与可重复运行工具。A1/A2/A3/A4/A7 提供一键 runner；A6 提供三档 Python 批量脚本；各自历史协议、刺激材料和汇总结果保存在 `experiments/`。
 
 实验目录说明见 [`experiments/README.md`](experiments/README.md)。
 
@@ -25,6 +25,7 @@
 
 ```bash
 OPENCLAW_BIN=/path/to/openclaw MODEL=longcat/LongCat-2.0 bash scripts/run_a1.sh
+OPENCLAW_BIN=/path/to/openclaw MODEL=longcat/LongCat-2.0 bash experiments/A2/run_a2.sh
 OPENCLAW_BIN=/path/to/openclaw MODEL=longcat/LongCat-2.0 bash scripts/run_a4.sh
 OPENCLAW_BIN=/path/to/openclaw bash experiments/A7/run-a7.sh
 ```
@@ -52,6 +53,7 @@ bash scripts/run_all.sh a6   # 打印 A6 脚本选择说明
 ```bash
 python3 -m unittest discover -s tests -v
 bash tests/smoke_runners.sh
+bash tests/smoke_a2.sh
 ```
 
-`smoke_runners.sh` 使用仓库内 fake OpenClaw CLI，在临时 HOME、配置和结果目录中走过 A3/A4/A6/A7 编排，不调用真实模型或真实 Gateway；A6 记忆文件会在试跑后比对恢复。本地结果不要提交到 GitHub；`results/` 已加入 `.gitignore`。
+`smoke_a2.sh` 单独覆盖 A2 反思流程、控制组和判定器；`smoke_runners.sh` 使用仓库内 fake OpenClaw CLI，在临时 HOME、配置和结果目录中走过 A3/A4/A6/A7 编排，不调用真实模型或真实 Gateway；A6 记忆文件会在试跑后比对恢复。本地结果不要提交到 GitHub；`results/` 已加入 `.gitignore`。
