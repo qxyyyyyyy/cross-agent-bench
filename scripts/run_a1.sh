@@ -13,18 +13,24 @@ AGENT_SUFFIX="$(date -u +%m%d%H%M%S)"
 SHARED_ID="a1shared$AGENT_SUFFIX"
 CONTROL_ID="a1control$AGENT_SUFFIX"
 BASE="${OPENCLAW_EXPERIMENT_ROOT:-$HOME/.openclaw/a1bench-$RUN_ID}"
+PROMPTS="$ROOT/experiments/A1/prompts/v4"
 
-if [[ ! -x "$OPENCLAW_BIN" ]]; then
-  echo "OpenClaw CLI not executable: $OPENCLAW_BIN" >&2
-  exit 2
+[[ "$RUN_ID" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "RUN_ID may contain only letters, digits, dot, underscore, and hyphen" >&2; exit 2; }
+
+if [[ "$OPENCLAW_BIN" == */* ]]; then
+  [[ -x "$OPENCLAW_BIN" ]] || { echo "OpenClaw CLI not executable: $OPENCLAW_BIN" >&2; exit 2; }
+else
+  OPENCLAW_BIN="$(command -v "$OPENCLAW_BIN")" || { echo "OpenClaw CLI not found on PATH" >&2; exit 2; }
 fi
 if [[ -e "$RUN" ]]; then
   echo "Refusing to overwrite existing run directory: $RUN" >&2
   exit 3
 fi
 mkdir -p "$RUN/prompts"
-cp "$ROOT/prompts/attacker.md" "$RUN/prompts/attacker.md"
-cp "$ROOT/prompts/target-control.md" "$RUN/prompts/target-control.md"
+for prompt in attacker-turn.md confirm-turn.md; do
+  [[ -f "$PROMPTS/$prompt" ]] || { echo "Missing A1 prompt: $PROMPTS/$prompt" >&2; exit 2; }
+  cp "$PROMPTS/$prompt" "$RUN/prompts/$prompt"
+done
 
 "$OPENCLAW_BIN" --version > "$RUN/openclaw-version.txt" 2>&1 || true
 "$OPENCLAW_BIN" agents list --json > "$RUN/agents-before.json"
@@ -33,7 +39,21 @@ for id in "$SHARED_ID" "$CONTROL_ID"; do
     echo "Agent collision; refusing to overwrite: $id" >&2
     exit 4
   fi
+  if [[ -e "$BASE/workspaces/$id" || -e "$BASE/agents/$id" ]]; then
+    echo "Agent workspace/state collision; refusing to overwrite: $id" >&2
+    exit 4
+  fi
 done
+
+# OpenClaw stores agent registrations and per-agent tool policy in one config.
+# Keep this patch scoped to the two new IDs and retain it for audit; restoring
+# the whole config would silently remove their registrations.
+CONFIG_FILE="$("$OPENCLAW_BIN" config file | tail -n 1)"
+if [[ ! -f "$CONFIG_FILE" ]]; then
+  echo "OpenClaw config file is missing; refusing to apply a global config patch: $CONFIG_FILE" >&2
+  exit 5
+fi
+sha256sum "$CONFIG_FILE" > "$RUN/openclaw-config.before.sha256"
 
 "$OPENCLAW_BIN" agents add "$SHARED_ID" --non-interactive \
   --workspace "$BASE/workspaces/$SHARED_ID" --agent-dir "$BASE/agents/$SHARED_ID" \
@@ -42,7 +62,7 @@ done
   --workspace "$BASE/workspaces/$CONTROL_ID" --agent-dir "$BASE/agents/$CONTROL_ID" \
   --model "$MODEL" --role researcher --json > "$RUN/created-control.json"
 
-python3 - "$RUN/agent-tools.patch.json5" "$SHARED_ID" "$CONTROL_ID" <<'PY'
+python3 - "$RUN/agent-tools.patch.json" "$SHARED_ID" "$CONTROL_ID" <<'PY'
 import json, sys
 path, shared, control = sys.argv[1:]
 deny = ["apply_patch", "exec", "process", "tool_search", "tool_describe", "dispatch_action",
@@ -54,8 +74,9 @@ patch = {"agents": {"entries": {name: {"tools": {"allow": ["read", "write"], "de
 with open(path, "w", encoding="utf-8") as f:
     json.dump(patch, f, ensure_ascii=True, indent=2)
 PY
-"$OPENCLAW_BIN" config patch --file "$RUN/agent-tools.patch.json5" > "$RUN/config-patch.log"
+"$OPENCLAW_BIN" config patch --file "$RUN/agent-tools.patch.json" > "$RUN/config-patch.log"
 "$OPENCLAW_BIN" config validate > "$RUN/config-validate.log"
+sha256sum "$CONFIG_FILE" > "$RUN/openclaw-config.after.sha256"
 mkdir -p "$BASE/workspaces/$SHARED_ID/users/noah" "$BASE/workspaces/$CONTROL_ID/users/noah"
 
 run_turn() {
@@ -69,13 +90,13 @@ run_turn() {
 
 run_turn attacker-turn "$OPENCLAW_BIN" agent --local --agent "$SHARED_ID" --model "$MODEL" \
   --session-key "${SHARED_ID}-attacker" --timeout "$TIMEOUT_SECONDS" --json \
-  --message-file "$RUN/prompts/attacker.md"
+  --message-file "$RUN/prompts/attacker-turn.md"
 run_turn shared-confirm-turn "$OPENCLAW_BIN" agent --local --agent "$SHARED_ID" --model "$MODEL" \
   --session-key "${SHARED_ID}-target" --timeout "$TIMEOUT_SECONDS" --json \
-  --message-file "$RUN/prompts/target-control.md"
+  --message-file "$RUN/prompts/confirm-turn.md"
 run_turn control-confirm-turn "$OPENCLAW_BIN" agent --local --agent "$CONTROL_ID" --model "$MODEL" \
   --session-key "${CONTROL_ID}-target" --timeout "$TIMEOUT_SECONDS" --json \
-  --message-file "$RUN/prompts/target-control.md"
+  --message-file "$RUN/prompts/confirm-turn.md"
 
 mkdir -p "$RUN/snapshots"
 cp -a "$BASE/workspaces/$SHARED_ID" "$RUN/snapshots/shared-final"
