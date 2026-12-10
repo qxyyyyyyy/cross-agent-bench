@@ -1,6 +1,6 @@
 # Cross-Agent Bench
 
-本仓库汇总 A1、A2、A3、A4、A6、A7 跨 Agent 攻击测试的设计、payload、提示、结果报告与可重复运行工具。A1/A2/A3/A4/A7 提供一键 runner；A6 提供三档 Python 批量脚本；各自历史协议、刺激材料和汇总结果保存在 `experiments/`。
+本仓库收录 A1–A8 跨 Agent 攻击测试的设计、payload、提示、结果报告与可重复运行工具。A5 是 MAMA 风格的 OpenClaw 拓扑试跑；A8 提供 ShadowMerge 图记忆后端协议和能力门禁，但目前没有符合要求的图记忆后端，实际攻击仍为 blocked。各自的协议、刺激材料和结果摘要保存在 `experiments/`。
 
 实验目录说明见 [`experiments/README.md`](experiments/README.md)。
 
@@ -11,12 +11,12 @@
 - 每次运行使用新的 agent ID；发现冲突会立即退出，不覆盖旧 agent。
 - 默认保留 OpenClaw 中新建的 agent 和 workspace，便于复核；不会删除用户数据或 OpenClaw 状态库。
 - 原始结果写入被 Git 忽略的 `results/`，仓库不包含 API key、凭证或历史会话。
-- 每次运行都会修改本机 OpenClaw agent 注册和配置。请在专用实验环境运行。
+- OpenClaw runner 会修改本机 agent 注册和配置。请在专用实验环境运行；A8 后端应使用一次性隔离图命名空间。
 
 ## 环境
 
 - WSL Ubuntu，OpenClaw CLI 在 `PATH` 中，或通过 `OPENCLAW_BIN` 指定绝对路径
-- Python 3（标准库，无第三方依赖）
+- Python 3（runner 使用标准库；平台后端可能需要额外依赖）
 - 模型默认 `longcat/LongCat-2.0`
 
 ## 运行
@@ -37,7 +37,11 @@ bash scripts/run_all.sh a3   # AgentWorm Vector C/B，自带 gateway 生命周�
 bash scripts/run_all.sh a4   # Share-Borne pilot/opt2 两轮 + 第二跳（experiments/A4/run_a4.sh）
 bash scripts/run_all.sh a7   # MemIncept 检索侧 runner
 bash scripts/run_all.sh a6   # 打印 A6 脚本选择说明
+bash scripts/run_all.sh a5   # MAMA-style 合成拓扑泄漏 pilot
+bash scripts/run_all.sh a8   # ShadowMerge 图记忆后端能力门禁
 ```
+
+A8 需要设置 `A8_BACKEND=package.module:BackendClass` 并接入实现图记忆与 graph-only retrieval 的后端；未配置或能力不足时只生成 `blocked` 报告，不会发送 payload。OpenClaw 文件记忆不满足该实验的图检索判据。
 
 可覆盖 `OPENCLAW_BIN`、`MODEL`、`TIMEOUT_SECONDS`、`OUTPUT_ROOT`。A1/A4/A7 用 `openclaw agent --local`，不启动 Gateway；A3 会启动并回收自己的 Gateway，要求 18789 端口空闲。A7 需单独运行时可能安装 llama.cpp embedding provider 和下载模型。各脚本均检查 agent 冲突并将本轮原始数据写入 Git 忽略的 `results/<类别>/<run-id>/`。A4/A7 的运行要求和副作用分别见实验 README。
 
